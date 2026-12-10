@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodWise Local</title>
+<meta name="description" content="FoodWise Local: plan a grocery budget, find nearby food stores, and estimate calories from a food photo.">
+<style>
+/* FoodWise Local - dark blue theme */
+:root {
+  --bg: #0a1a33; --bg2: #0e2344; --card: #112a4f; --card2: #17375f; --line: #2a4d82;
+  --ink: #eaf2ff; --muted: #a3b9d9; --accent: #4da3ff; --accent-d: #2d86e8; --accent-ink: #04142a;
+  --good: #3ddc97; --warn: #ffc857; --bad: #ff8585;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.55; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 10px; text-wrap: balance; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; flex-wrap: wrap; max-width: 1100px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 800; font-size: 1.15rem; }
+.brand small { display: block; font-size: 0.6rem; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
+.brand b { color: var(--accent); }
+.brand-icon { background: var(--accent); color: var(--accent-ink); width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; }
+#mainNav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex: 1; justify-content: center; }
+#mainNav a { text-decoration: none; color: var(--ink); padding: 8px 12px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; }
+#mainNav a:hover { background: var(--card); }
+#mainNav a.current { background: var(--card2); color: #fff; }
+.menu-button { display: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; font-size: 1.3rem; padding: 6px 12px; cursor: pointer; }
+@media (max-width: 860px) { .menu-button { display: block; } #mainNav { display: none; width: 100%; order: 5; justify-content: flex-start; } }
+.save-strip { max-width: 1100px; margin: 0 auto 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.92rem; }
+main, .page-shell { max-width: 1100px; margin: 0 auto; padding-block: 24px 40px; }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.14em; font-weight: 800; color: var(--accent); margin: 0 0 8px; }
+.page-title { font-size: clamp(2rem, 5vw, 3rem); }
+.page-title span, .hero h1 span { color: var(--accent); }
+.muted { color: var(--muted); }
+.lead { max-width: 62ch; font-size: 1.05rem; }
+.fine-print { font-size: 0.82rem; color: var(--muted); }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+.two-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+@media (max-width: 820px) { .two-column { grid-template-columns: 1fr; } }
+label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 0.95rem; }
+input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--bg2); color: var(--ink); }
+input::placeholder { color: #7f98bd; }
+input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="checkbox"] { width: auto; }
+.button { display: inline-block; border: 0; border-radius: 999px; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center; margin-top: 12px; }
+.button.primary { background: var(--accent); color: var(--accent-ink); }
+.button.primary:hover { background: #7bbaff; }
+.button.secondary { background: var(--card2); color: var(--ink); border: 1px solid var(--line); }
+.button.secondary:hover { background: #1f4577; }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.full-width { width: 100%; }
+.button-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.text-button { background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; text-decoration: underline; font: inherit; }
+.notice { margin-top: 22px; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; color: var(--muted); }
+footer { max-width: 1100px; margin: 0 auto; padding: 22px 0 40px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 0.85rem; }
+.hero { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; align-items: center; padding-block: 30px; }
+@media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+.hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+.hero-description { max-width: 52ch; color: var(--muted); }
+.privacy-note { font-size: 0.85rem; color: var(--muted); }
+.hero-art { position: relative; min-height: 280px; background: linear-gradient(135deg, #143a6e, #0f2750); border: 1px solid var(--line); border-radius: 28px; display: grid; place-items: center; overflow: hidden; }
+.art-ring { position: absolute; border: 2px dashed rgba(77, 163, 255, 0.35); border-radius: 50%; }
+.ring-a { width: 220px; height: 220px; } .ring-b { width: 310px; height: 310px; }
+.food-emoji { font-size: 2.6rem; position: relative; }
+.floating-note { position: absolute; top: 18px; right: 18px; background: var(--card); border: 1px solid var(--line); padding: 8px 12px; border-radius: 12px; }
+.floating-note small { display: block; color: var(--muted); }
+.floating-label { position: absolute; bottom: 14px; left: 18px; font-size: 0.7rem; letter-spacing: 0.12em; font-weight: 800; color: var(--accent); }
+.stat-row { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat-row div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.stat-row strong { display: block; font-size: 1.6rem; color: var(--accent); }
+.content-section { max-width: 1100px; margin: 0 auto; padding-block: 36px 0; }
+.compact-section { padding-top: 28px; }
+.tool-grid, .tip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }
+.tool-card, .tip-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; text-decoration: none; color: var(--ink); display: block; }
+.tool-card:hover { border-color: var(--accent); }
+.tool-icon { font-size: 1.8rem; }
+.tool-card b { color: var(--accent); }
+.challenge-panel { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.challenge-badge { background: var(--warn); color: #3b2b00; font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; }
+.impact-section { max-width: 1100px; margin: 36px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; background: #0f3a73; border: 1px solid var(--line); border-radius: 22px; padding: 28px; }
+.impact-section .eyebrow { color: #a9d3ff; }
+@media (max-width: 820px) { .impact-section { grid-template-columns: 1fr; } }
+.list-heading { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 10px; }
+.shopping-list { list-style: none; padding: 0; margin: 8px 0; }
+.shopping-list li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.empty-state { color: var(--muted); }
+.total-box { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+.status-message { margin-top: 10px; }
+.breakdown { margin-top: 14px; }
+.starter-idea { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.map-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.map-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 20px; }
+@media (max-width: 820px) { .map-layout { grid-template-columns: 1fr; } }
+.map-frame { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); min-height: 380px; background: var(--bg2); }
+.map-frame iframe { width: 100%; height: 100%; min-height: 380px; border: 0; }
+.ai-heading { display: flex; gap: 12px; align-items: center; }
+.ai-symbol { font-size: 2rem; }
+.steps-box { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+.scanner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 16px; }
+@media (max-width: 820px) { .scanner-grid { grid-template-columns: 1fr; } }
+.preview-placeholder { min-height: 220px; border: 2px dashed var(--line); border-radius: 16px; display: grid; place-items: center; text-align: center; font-size: 2.4rem; padding: 12px; }
+.preview-placeholder small { display: block; font-size: 0.85rem; color: var(--muted); }
+.section-gap { margin-top: 22px; }
+
+/* FoodWise extras (dark blue) - load AFTER style.css. Uses the color variables from style.css. */
+
+/* header sign-in / create-account buttons */
+.auth-nav { display: inline-flex; align-items: center; gap: 8px; }
+.user-chip { background: var(--card2); border: 1px solid var(--line); color: var(--ink); padding: 7px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+.nav-cta { background: var(--accent); color: var(--accent-ink) !important; padding: 9px 16px; border-radius: 999px; font-weight: 800; text-decoration: none; font-size: 0.92rem; white-space: nowrap; }
+.nav-cta:hover { background: #7bbaff; }
+.nav-ghost { color: var(--ink); text-decoration: none; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
+.nav-ghost:hover { background: var(--card); }
+@media (max-width: 860px) {
+  #mainNav.open { display: flex !important; flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+
+/* shared small pieces */
+.block { display: block; }
+.link-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.link-list a { display: block; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); font-weight: 600; background: var(--bg2); }
+.link-list a:hover { border-color: var(--accent); background: var(--card2); }
+.budget-callout { background: var(--bg2); border: 1px solid var(--line); padding: 12px 14px; border-radius: 12px; margin-top: 12px; }
+.mini-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.mini-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.mini-table td:last-child { text-align: right; }
+.best-row td { background: rgba(61, 220, 151, 0.14); }
+.shopping-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.item-right { display: inline-flex; align-items: center; gap: 10px; }
+.remove-btn { border: 0; background: rgba(255, 133, 133, 0.18); color: var(--bad); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 700; }
+.remove-btn:hover { background: rgba(255, 133, 133, 0.35); }
+.status-message.good { color: var(--good); font-weight: 700; }
+.status-message.warn { color: var(--warn); font-weight: 700; }
+.status-message.bad { color: var(--bad); font-weight: 700; }
+
+/* easy add-item flow */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.chip { border: 1px solid var(--line); background: var(--bg2); color: var(--ink); border-radius: 999px; padding: 8px 12px; font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.chip:hover { border-color: var(--accent); background: var(--card2); }
+.chip small { color: var(--muted); margin-left: 4px; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.line-preview { min-height: 1.6em; margin-top: 6px; font-weight: 800; color: var(--good); font-size: 1.05rem; }
+.price-hint { color: var(--muted); }
+
+/* unit price comparer */
+.unit-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 0.9fr; gap: 8px; margin-bottom: 8px; }
+.unit-row input, .unit-row select { min-width: 0; }
+@media (max-width: 640px) { .unit-row { grid-template-columns: 1fr 1fr; } }
+
+/* auth pages */
+.auth-wrap { max-width: 520px; margin: 0 auto; }
+.auth-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
+.auth-card label { display: block; margin-top: 14px; font-weight: 700; }
+.auth-card input[type="text"], .auth-card input[type="email"], .auth-card input[type="password"] { width: 100%; box-sizing: border-box; margin-top: 6px; }
+.check-line { display: flex !important; align-items: center; gap: 8px; font-weight: 500 !important; }
+.auth-links { margin-top: 16px; text-align: center; }
+.form-message { min-height: 1.3em; margin-top: 12px; font-weight: 700; }
+.form-message.error { color: var(--bad); }
+.form-message.success { color: var(--good); }
+
+/* password strength */
+.strength-track { height: 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+.strength-bar { height: 100%; width: 0; border-radius: 999px; transition: width 0.25s, background 0.25s; background: #ff6b6b; }
+.strength-bar.s-weak { background: #ff6b6b; }
+.strength-bar.s-fair { background: #ffa94d; }
+.strength-bar.s-good { background: #a3e635; }
+.strength-bar.s-strong { background: #3ddc97; }
+#strengthLabel { font-weight: 800; margin-top: 6px; }
+.strength-checks { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; font-size: 0.92rem; }
+.strength-checks li.pass { color: var(--good); }
+.strength-checks li.fail { color: var(--muted); }
+
+/* AI scanner + calories */
+.preview-placeholder img, .preview-placeholder video, .preview-placeholder canvas { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; }
+.button-stack { display: grid; gap: 8px; margin-top: 10px; }
+.cal-result { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 12px 0; }
+.cal-big { display: block; font-size: 2rem; font-weight: 800; color: var(--accent); }
+.pred-row { display: grid; grid-template-columns: 110px 1fr 44px; gap: 8px; align-items: center; margin: 6px 0; }
+.pred-track { height: 10px; background: var(--bg2); border-radius: 999px; overflow: hidden; }
+.pred-fill { height: 100%; background: var(--accent); }
+.model-box summary { cursor: pointer; font-weight: 800; }
+.model-box { margin-top: 18px; }
+.cal-bar { height: 16px; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+.cal-bar-fill { height: 100%; width: 0; background: var(--good); transition: width 0.3s; }
+.cal-bar-fill.over { background: #ff6b6b; }
+.log-goal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.log-goal input { width: 110px; }
+.off-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.off-row input { flex: 1; min-width: 180px; }
+
+[hidden] { display: none !important; }
+
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#home"><span class="brand-icon">FW</span><span>FoodWise <b>Local</b><small>SMART SHOPPING FOR EVERY BUDGET</small></span></a>
+  <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
+  <nav id="mainNav"><a data-route="home" href="#home">Home</a><a data-route="budget" href="#budget">Budget planner</a><a data-route="stores" href="#stores">Find stores</a><a data-route="map" href="#map">Nearby map</a><a data-route="food" href="#food">AI food scanner</a></nav>
+</header>
+<main>
+<section class="spa-page" id="page-signin" hidden>
+<div class="page-shell">
+  <div class="auth-wrap">
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1 class="page-title">Sign <span>in.</span></h1>
+    <p class="muted lead">Open your saved budget, shopping list, and calorie log.</p>
+    <form class="auth-card" id="signinForm" novalidate>
+      <label for="siEmail">Email</label>
+      <input id="siEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <label for="siPassword">Password</label>
+      <input id="siPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+      <label class="check-line"><input type="checkbox" id="siShow"> Show password</label>
+      <button class="button primary full-width" type="submit" style="margin-top:12px">Sign in →</button>
+      <p id="siMsg" class="form-message" aria-live="polite"></p>
+      <p class="auth-links">New here? <a href="#signup">Create an account</a></p>
+      <a class="button secondary full-width" href="#home">Continue as guest →</a>
+    </form>
+  </div>
+</div>
+</section>
+<section class="spa-page" id="page-signup" hidden>
+<div class="page-shell">
+  <div class="auth-wrap">
+    <p class="eyebrow">JOIN FOODWISE</p>
+    <h1 class="page-title">Create your <span>account.</span></h1>
+    <p class="muted lead">Save your budget, shopping list, and calorie log under your own name.</p>
+    <form class="auth-card" id="signupForm" novalidate>
+      <label for="suName">Your name</label>
+      <input id="suName" type="text" autocomplete="name" placeholder="Example: Maria Lopez" required>
+
+      <label for="suEmail">Email</label>
+      <input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+      <label for="suPassword">Password</label>
+      <input id="suPassword" type="password" autocomplete="new-password" placeholder="Create a strong password" required>
+      <div class="strength-track" aria-hidden="true"><div id="strengthBar" class="strength-bar"></div></div>
+      <div id="strengthLabel" aria-live="polite">Type a password to check it</div>
+      <ul id="strengthChecks" class="strength-checks"></ul>
+
+      <label for="suConfirm">Confirm password</label>
+      <input id="suConfirm" type="password" autocomplete="new-password" placeholder="Type it again" required>
+
+      <label class="check-line"><input type="checkbox" id="suShow"> Show passwords</label>
+      <button class="button secondary full-width" id="genPassword" type="button">🎲 Suggest a strong password</button>
+      <button class="button primary full-width" type="submit" style="margin-top:12px">Create account →</button>
+      <p id="suMsg" class="form-message" aria-live="polite"></p>
+      <p class="fine-print">Classroom demo: your account is stored only in this browser. Passwords are scrambled (hashed) before saving, but this is not a real server login. Never reuse a password from another site.</p>
+      <p class="auth-links">Already have an account? <a href="#signin">Sign in</a> · <a href="#home">Continue as guest</a></p>
+    </form>
+  </div>
+</div>
+</section>
+<section class="spa-page" id="page-home" hidden>
+<div class="save-strip"><span>💾 Your FoodWise plan saves automatically on this browser.</span><a href="#budget">Open my saved list →</a></div>
+
+  <div class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">GROCERIES SHOULD FIT YOUR BUDGET</p>
+        <h1>Shop smart.<br><span>Eat well.</span><br>Spend with a plan.</h1>
+        <p class="hero-description">FoodWise helps students, families, and community members plan grocery spending, discover nearby food stores, and organize a practical shopping list.</p>
+        <div class="button-row">
+          <a class="button primary" href="#budget">Plan my budget →</a>
+          <a class="button secondary" href="#map">Find food near me</a>
+          <a class="button secondary" href="#signup">Create free account</a>
+        </div>
+        <p class="privacy-note">For privacy, enter a city or ZIP code—not your full home address.</p>
+      </div>
+      <div class="hero-art" aria-label="Illustration of a grocery basket">
+        <div class="art-ring ring-a"></div><div class="art-ring ring-b"></div>
+        <div class="food-emoji">🥬 🍎 🥕 🥖</div>
+        <div class="floating-note"><strong>Budget check ✓</strong><small>Plan before you shop</small></div>
+        <div class="floating-label">LOCAL FINDS • SMART CHOICES</div>
+      </div>
+    </section>
+
+    <section class="stat-row">
+      <div><strong>1</strong><span>Set a spending limit</span></div>
+      <div><strong>2</strong><span>Build a shopping list</span></div>
+      <div><strong>3</strong><span>Explore nearby stores</span></div>
+      <div><strong>AI</strong><span>Recognize food groups</span></div>
+    </section>
+
+    <section class="content-section">
+      <p class="eyebrow">YOUR FOODWISE TOOLKIT</p>
+      <h2>One app. Four useful tools.</h2>
+      <p class="muted lead">FoodWise combines computer science, math, business thinking, and equity to make grocery planning easier.</p>
+      <div class="tool-grid">
+        <a class="tool-card" href="#budget"><span class="tool-icon">🧮</span><h3>Budget planner</h3><p>Enter your weekly budget and see a sample spending plan. Add items and watch your total update.</p><b>Build a budget →</b></a>
+        <a class="tool-card" href="#stores"><span class="tool-icon">🛒</span><h3>Affordable store finder</h3><p>Search Walmart, ALDI, discount grocers, supermarkets, and food pantries near a chosen area.</p><b>Find stores →</b></a>
+        <a class="tool-card" href="#map"><span class="tool-icon">📍</span><h3>Neighborhood map</h3><p>Use a city or ZIP code to explore grocery stores and community food resources around an area.</p><b>Open the map →</b></a>
+        <a class="tool-card" href="#food"><span class="tool-icon">🧠</span><h3>AI food scanner</h3><p>Use a Teachable Machine model to recognize food groups and add the result to your shopping plan.</p><b>Try the AI tool →</b></a>
+      </div>
+    </section>
+
+    <section class="content-section fun-section">
+      <p class="eyebrow">FOODWISE MINI-CHALLENGE</p>
+      <h2>🥕 The Smart Shopper Sprint</h2>
+      <p class="muted lead">Try a quick mission, earn a badge, and practice making a grocery plan.</p>
+      <div class="panel challenge-panel">
+        <div><span class="challenge-badge" id="challengeBadge">🌟 READY</span>
+          <h3 id="challengeTitle">Build a balanced basket</h3>
+          <p id="challengeText">Add one fruit or vegetable, one staple, and one protein to your shopping list.</p>
+          <p class="fine-print" id="challengeProgress">Your progress is saved on this device.</p></div>
+        <button class="button primary" id="newChallengeButton" type="button">New mini-challenge ↻</button>
+      </div>
+      <p class="privacy-note">Your list and area preference stay in this browser on this device; they are not sent to FoodWise.</p>
+    </section>
+
+    <section class="impact-section">
+      <div><p class="eyebrow">THE PROBLEM WE'RE SOLVING</p><h2>Finding affordable food can take time.</h2><p>FoodWise is designed for people who need to make a grocery budget stretch and may not know which stores or food resources are nearby.</p></div>
+      <div class="impact-points">
+        <p><b>Math:</b> Calculates spending totals and remaining budget.</p>
+        <p><b>Computer science:</b> Uses variables, lists, events, conditionals, and a machine-learning model.</p>
+        <p><b>Business:</b> Helps compare shopping options and plan purchases.</p>
+        <p><b>Equity:</b> Makes local food options and community resources easier to discover.</p>
+      </div>
+    </section>
+  </div>
+</section>
+<section class="spa-page" id="page-budget" hidden>
+<div class="page-shell">
+  <p class="eyebrow">01 / MATH + BUSINESS</p>
+  <h1 class="page-title">Make your budget <span>go further.</span></h1>
+  <p class="muted lead">Enter a weekly grocery budget, then add planned items. FoodWise keeps a running total so you can see how much remains.</p>
+
+  <div class="two-column">
+    <section class="panel">
+      <h2>1. Set your budget</h2>
+      <label for="weeklyBudget">Weekly grocery budget ($)</label>
+      <input id="weeklyBudget" type="number" min="1" step="0.01" placeholder="Example: 85">
+      <button class="button primary full-width" id="setBudgetButton">Show my spending plan</button>
+      <div id="budgetBreakdown" class="breakdown" aria-live="polite">Your sample category plan will appear here.</div>
+      <p class="fine-print">The sample percentages are suggestions for this school project, not nutrition or financial advice. Adjust them to fit your household.</p>
+      <div class="starter-idea">
+        <span class="starter-icon">✨</span>
+        <div><b>Need a starting point?</b><p>Load a few example grocery items, then edit the prices to match your local store.</p></div>
+        <button class="button secondary" id="starterListButton" type="button">Add sample list</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Build your shopping list</h2>
+      <p class="muted">Tap a food to add it, or type your own. The price fills in for you.</p>
+      <div id="quickAdd" class="chips" aria-label="Quick add"></div>
+      <label for="itemName">Food or grocery item</label>
+      <input id="itemName" type="text" list="foodSuggestions" autocomplete="off" placeholder="Start typing: rice, eggs, milk…">
+      <datalist id="foodSuggestions"></datalist>
+      <div class="row-2">
+        <div><label for="itemQty">How many?</label><input id="itemQty" type="number" min="1" step="1" value="1"></div>
+        <div><label for="itemPrice">Price each ($)</label><input id="itemPrice" type="number" min="0.01" step="0.01" placeholder="Auto"></div>
+      </div>
+      <p class="fine-print price-hint" id="priceHint">Type a food and its typical price appears here.</p>
+      <div class="line-preview" id="linePreview" aria-live="polite"></div>
+      <button class="button primary full-width" id="addItemButton" type="button">Add to my list +</button>
+      <div class="list-heading"><h3>Your list</h3><button class="text-button" id="clearListButton">Clear list</button></div>
+      <ul id="shoppingList" class="shopping-list"><li class="empty-state">No items yet. Add an item to begin.</li></ul>
+      <div class="total-box"><span>List total</span><strong id="listTotal">$0.00</strong><span>Budget left</span><strong id="remainingBudget">Set a budget</strong></div>
+      <p id="budgetMessage" class="status-message" aria-live="polite">Your budget status will appear here.</p>
+    </section>
+  </div>
+  <div class="notice"><b>How the code works:</b> JavaScript stores the budget in a variable, stores shopping items in a list, uses a loop to total prices, and uses if/else logic to show whether the list is within budget.</div>
+</div>
+</section>
+<section class="spa-page" id="page-stores" hidden>
+<div class="page-shell">
+  <p class="eyebrow">02 / LOCAL SHOPPING</p>
+  <h1 class="page-title">Find food stores <span>near your area.</span></h1>
+  <p class="muted lead">Search for stores that may offer different price options. The links open current map or web searches so you can check locations, hours, deals, and prices.</p>
+  <div class="two-column">
+    <form class="panel" id="storeSearchForm">
+      <h2>Search nearby</h2>
+      <label for="storeArea">City or ZIP code</label><input id="storeArea" type="text" placeholder="Example: New Lenox, IL" required>
+      <label for="storeBudget">Your weekly budget ($) — optional</label><input id="storeBudget" type="number" min="1" step="0.01" placeholder="Example: 100">
+      <label for="storeKind">Store or resource type</label>
+      <select id="storeKind">
+        <option value="grocery stores">All grocery stores</option>
+        <option value="Walmart grocery store">Walmart</option>
+        <option value="ALDI grocery store">ALDI</option>
+        <option value="discount grocery stores">Discount grocery stores</option>
+        <option value="farmers markets">Farmers markets</option>
+        <option value="food pantry">Food pantries</option>
+      </select>
+      <button class="button primary full-width" id="findOptionsButton" type="submit">Find options →</button>
+      <p class="fine-print">Your budget is used as a planning reference. The search does not compare actual store baskets or guarantee the lowest price.</p>
+    </form>
+    <section class="panel" id="storeOutput" aria-live="polite">
+      <p class="eyebrow">SEARCH RESULTS</p><h2>Ready to explore?</h2><p class="muted">Enter an area to create useful store and deal searches.</p>
+    </section>
+  </div>
+  <section class="panel section-gap" id="unitPricePanel">
+    <p class="eyebrow">MATH TOOL</p><h2>⚖️ Unit price comparer</h2>
+    <p class="muted">Which size or brand is really cheaper? Enter up to three products and FoodWise converts them to the same unit.</p>
+    <div id="unitRows"></div>
+    <button class="button primary" id="unitCompare" type="button">Compare unit prices →</button>
+    <div id="unitResult" aria-live="polite"></div>
+  </section>
+  <section class="content-section compact-section">
+    <p class="eyebrow">SMART SHOPPING TIPS</p><h2>Compare before you buy.</h2>
+    <div class="tip-grid">
+      <article class="tip-card"><b>🏷️ Check unit prices</b><p>Compare the price per ounce, pound, or item—not just the package price.</p></article>
+      <article class="tip-card"><b>🥫 Consider store brands</b><p>Store-brand staples may cost less. Check ingredients and package sizes.</p></article>
+      <article class="tip-card"><b>🧾 Plan a list</b><p>Use your budget planner to estimate the total before you go shopping.</p></article>
+    </div>
+  </section>
+</div>
+</section>
+<section class="spa-page" id="page-map" hidden>
+<div class="page-shell">
+  <p class="eyebrow">03 / COMMUNITY + EQUITY</p>
+  <h1 class="page-title">Food options <span>around you.</span></h1>
+  <p class="muted lead">Enter a city, ZIP code, or approximate neighborhood to explore nearby grocery stores and food resources. Do not enter a full street address.</p>
+  <section class="panel map-search-panel">
+    <div class="map-form-grid">
+      <div><label for="mapArea">Your area</label><input id="mapArea" placeholder="Example: New Lenox, IL"></div>
+      <div><label for="mapType">What do you want to find?</label><select id="mapType"><option value="grocery stores">Grocery stores</option><option value="discount grocery stores">Discount grocery stores</option><option value="Walmart">Walmart</option><option value="ALDI">ALDI</option><option value="food pantries">Food pantries</option><option value="farmers markets">Farmers markets</option></select></div>
+      <div><label for="mapBudget">Weekly budget ($) — optional</label><input id="mapBudget" type="number" min="1" placeholder="Example: 90"></div>
+    </div>
+    <button class="button primary" id="showMapButton">Show nearby options →</button>
+    <p class="fine-print">Your last area is saved only in this browser so the map stays consistent as you move between FoodWise pages. Use a city or ZIP—not a home address.</p>
+  </section>
+  <div class="map-layout">
+    <div class="map-frame"><iframe id="mapFrame" title="Map showing food searches for your selected area" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="https://maps.google.com/maps?output=embed&amp;q=grocery%20stores%20near%20New%20Lenox%2C%20IL"></iframe></div>
+    <aside class="panel" id="mapOutput" aria-live="polite"><p class="eyebrow">MAP SEARCH</p><h2>Choose an area</h2><p class="muted">Your map and nearby search links will appear here. If the embedded map is blocked by your school platform, use the Google Maps link after searching.</p></aside>
+  </div>
+  <div class="notice">Map listings are provided by external services and may change. Check business details and compare prices before travelling.</div>
+</div>
+</section>
+<section class="spa-page" id="page-food" hidden>
+<div class="page-shell">
+  <p class="eyebrow">04 / MACHINE LEARNING + SCIENCE</p>
+  <h1 class="page-title">Meet your <span>AI food helper.</span></h1>
+  <p class="muted lead">Take or upload a photo of your food, confirm what it is, and see an estimated calorie count. Log it for the day or add it to your budget list.</p>
+
+  <section class="panel ai-panel">
+    <div class="ai-heading"><span class="ai-symbol">🧠</span><div><h2>Photo + calorie scanner</h2><p class="muted">Calories are estimates for a typical serving, not measured from the picture.</p></div></div>
+    <div class="scanner-grid">
+      <div class="scanner-preview">
+        <div id="tmImageContainer" class="preview-placeholder">📷<small>Upload a photo or use your camera.</small></div>
+        <label for="foodPhoto">Upload a food photo</label>
+        <input id="foodPhoto" type="file" accept="image/*">
+        <div class="button-stack">
+          <button class="button secondary full-width" id="startWebcam" type="button">Use camera</button>
+          <button class="button primary full-width" id="capturePhoto" type="button" disabled>Take picture</button>
+        </div>
+        <p class="fine-print">The camera needs HTTPS (your published Code.org link) and your permission. On a phone, "Upload" can also open the camera.</p>
+      </div>
+      <div class="prediction-panel">
+        <h3>Model prediction</h3>
+        <div id="tmPredictions" class="muted">Add a photo. If you connect a model (optional, below), its guesses appear here.</div>
+
+        <h3 class="section-gap">Estimated calories</h3>
+        <label for="foodSelect">What food is it?</label>
+        <select id="foodSelect"></select>
+        <label for="servings">Number of servings</label>
+        <input id="servings" type="number" min="0.25" step="0.25" value="1">
+        <div id="calResult" class="cal-result" aria-live="polite"></div>
+        <button class="button primary full-width" id="addToLog" type="button">Add to today's calorie log</button>
+
+        <h3 class="section-gap">Add to your budget</h3>
+        <label for="detectedItem">Item name to add to your list</label>
+        <input id="detectedItem" placeholder="Example: apples">
+        <label for="detectedPrice">Estimated price ($)</label>
+        <input id="detectedPrice" type="number" min="0.01" step="0.01" placeholder="Example: 3.00">
+        <button class="button secondary full-width" id="addDetectedItem" type="button">Add to budget planner</button>
+        <p class="fine-print" id="addStatus">After adding, open Budget Planner to see your list and total.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel section-gap">
+    <h2>📆 Today's calorie log</h2>
+    <div class="log-goal"><label for="calGoal">Daily goal (kcal)</label><input id="calGoal" type="number" min="500" step="50" value="2000"></div>
+    <div class="cal-bar"><div id="calBar" class="cal-bar-fill"></div></div>
+    <p class="status-message" id="logMessage" aria-live="polite"></p>
+    <ul id="logList" class="shopping-list"></ul>
+    <div class="total-box"><span>Total today</span><strong id="logTotal">0 kcal</strong></div>
+    <button class="text-button" id="clearLog" type="button">Clear today's log</button>
+    <p class="fine-print">2,000 kcal is only a common reference number. Everyone's needs are different, so ask a doctor or dietitian what is right for you. This is not medical advice.</p>
+  </section>
+
+  <section class="panel section-gap">
+    <h2>🔎 Packaged food lookup</h2>
+    <p class="muted">Search the free Open Food Facts database for calories in packaged foods.</p>
+    <div class="off-row"><input id="offQuery" placeholder="Example: granola bar" aria-label="Packaged food name"><button class="button secondary" id="offSearch" type="button">Search</button></div>
+    <div id="offResults" class="muted section-gap"></div>
+  </section>
+
+  <details class="panel model-box">
+    <summary>Optional: connect your own Teachable Machine model</summary>
+    <div class="steps-box">
+      <b>Create your model:</b>
+      <ol><li>Open <a href="https://teachablemachine.withgoogle.com/" target="_blank" rel="noopener">Teachable Machine</a>.</li><li>Choose <b>Image Project</b>.</li><li>Create classes such as <b>Fruit</b>, <b>Vegetables</b>, <b>Grains</b>, <b>Protein</b>, and <b>Dairy</b> (or specific foods like <b>Apple</b>, <b>Pizza</b>). Add training photos and train.</li><li>Choose <b>Export Model → TensorFlow.js → Upload my model</b>. Copy the model URL.</li></ol>
+    </div>
+    <label for="tmModelUrl">Paste your Teachable Machine model URL</label>
+    <input id="tmModelUrl" type="url" placeholder="https://teachablemachine.withgoogle.com/models/your-model-id/">
+    <button class="button primary" id="loadTmModel" type="button">Load my trained model</button>
+    <p class="fine-print" id="tmStatus" aria-live="polite">No model loaded yet. Without one, you pick the food from the list and calories still work.</p>
+  </details>
+
+  <div class="notice"><b>Machine-learning connection:</b> A Teachable Machine model classifies the image. JavaScript reads the prediction and confidence scores, picks the matching food from a calorie table, multiplies by servings, and adds the result to a daily log. The model is not a nutrition expert and may make mistakes.</div>
+</div>
+</section>
+</main>
+<footer><b>FOODWISE LOCAL</b><span>Student project · Prices, store availability and calorie values are estimates. Confirm details with each retailer. Maps by Google Maps, food data from Open Food Facts, Teachable Machine is a Google tool. Accounts are saved only in this browser.</span></footer>
+<script>
+/* ==========================================================
+   FoodWise Local - one shared script for every page.
+   Sections:
+     1. Helpers + storage
+     2. Accounts (sign up / sign in) + password strength
+     3. Navigation
+     4. Budget planner
+     5. Store finder + unit-price comparer
+     6. Nearby map
+     7. AI food scanner + calorie log
+     8. Home page mini-challenges
+   Every section only runs if its page elements exist.
+   ========================================================== */
+(function () {
+  'use strict';
+
+  /* ---------- 1. HELPERS + STORAGE ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var money = function (n) { return '$' + (Number(n) || 0).toFixed(2); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function load(key, fallback) {
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch (e) { return fallback; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage blocked */ }
+  }
+  function todayStr() { return new Date().toLocaleDateString('en-CA'); }
+
+  var refreshers = {};
+  var tmPromise = null;
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = function () { rej(new Error('load failed')); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensureTM() {            // Teachable Machine loads only when someone connects a model
+    if (typeof tmImage !== 'undefined') { return Promise.resolve(); }
+    if (!tmPromise) {
+      tmPromise = loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js')
+        .then(function () { return loadScript('https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js'); });
+      tmPromise.catch(function () { tmPromise = null; });
+    }
+    return tmPromise;
+  }
+  function afterAuth() { location.hash = '#home'; location.reload(); }
+
+  var USERS_KEY = 'fw_users';
+  var SESSION_KEY = 'fw_session';
+
+  function getUsers() { return load(USERS_KEY, {}); }
+  function currentEmail() { return load(SESSION_KEY, null); }
+  function currentUser() {
+    var email = currentEmail();
+    var u = email ? getUsers()[email] : null;
+    return u ? { email: email, name: u.name } : null;
+  }
+  function dataKeyFor(email) { return 'fw_data_' + (email || 'guest'); }
+  function makeDefaultData() {
+    return { budget: 0, items: [], area: '', mapType: 'grocery stores', storeKind: 'grocery stores',
+             calGoal: 2000, log: [], challengeIndex: 0, tmUrl: '' };
+  }
+  function getData() {
+    var d = makeDefaultData();
+    var saved = load(dataKeyFor(currentEmail()), {});
+    for (var k in saved) { d[k] = saved[k]; }
+    return d;
+  }
+  function setData(d) { save(dataKeyFor(currentEmail()), d); }
+
+  /* ---------- 2. ACCOUNTS + PASSWORD STRENGTH ---------- */
+  var COMMON = ['password', '123456', '12345678', '123456789', 'qwerty', 'abc123', '111111',
+    'iloveyou', 'admin', 'welcome', 'letmein', 'monkey', 'dragon', 'football', 'passw0rd',
+    '123123', '1q2w3e4r', 'sunshine', 'princess', 'student', 'school', 'baseball', 'master'];
+
+  function hasSequence(s) {
+    for (var i = 0; i < s.length - 2; i++) {
+      var a = s.charCodeAt(i), b = s.charCodeAt(i + 1), c = s.charCodeAt(i + 2);
+      if (b - a === 1 && c - b === 1) { return true; }
+    }
+    return false;
+  }
+
+  /* Returns {points, level, pct, checks[], ok} for a password. */
+  function evaluatePassword(pw, hints) {
+    var lower = pw.toLowerCase();
+    var empty = pw.length === 0;
+    var isCommon = COMMON.some(function (c) { return lower.indexOf(c) !== -1 && pw.length <= c.length + 3; });
+    var personal = (hints || []).some(function (h) { return h.length >= 3 && lower.indexOf(h.toLowerCase()) !== -1; });
+    var pattern = /(.)\1{2,}/.test(pw) || hasSequence(lower);
+
+    var positives = [
+      { label: 'At least 8 characters', ok: pw.length >= 8, required: true },
+      { label: '12 or more characters (bonus)', ok: pw.length >= 12 },
+      { label: 'A lowercase letter', ok: /[a-z]/.test(pw) },
+      { label: 'An uppercase letter', ok: /[A-Z]/.test(pw) },
+      { label: 'A number', ok: /[0-9]/.test(pw) },
+      { label: 'A symbol like ! ? # $', ok: /[^A-Za-z0-9]/.test(pw) }
+    ];
+    var negatives = [
+      { label: 'Not a common password', ok: !empty && !isCommon, required: true },
+      { label: 'Does not contain your name or email', ok: !empty && !personal },
+      { label: 'No repeats or sequences (aaa, 123)', ok: !empty && !pattern }
+    ];
+
+    var points = positives.filter(function (c) { return c.ok; }).length;
+    if (!empty && isCommon) { points -= 2; }
+    if (!empty && personal) { points -= 1; }
+    if (!empty && pattern) { points -= 1; }
+    if (pw.length < 8) { points = Math.min(points, 2); }
+    points = Math.max(0, points);
+
+    var level = points <= 2 ? 'Weak' : points === 3 ? 'Fair' : points === 4 ? 'Good' : 'Strong';
+    if (empty) { level = ''; }
+    var ok = pw.length >= 8 && !isCommon && (level === 'Good' || level === 'Strong');
+    return { points: points, level: level, pct: Math.round(points / 6 * 100),
+             checks: positives.concat(negatives), ok: ok, empty: empty };
+  }
+
+  function randomInt(max) {
+    var arr = new Uint32Array(1);
+    var limit = Math.floor(4294967296 / max) * max;
+    do { crypto.getRandomValues(arr); } while (arr[0] >= limit);
+    return arr[0] % max;
+  }
+  function generatePassword() {
+    var sets = ['abcdefghijkmnopqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789', '!@#$%&*?'];
+    var all = sets.join('');
+    var out = sets.map(function (s) { return s.charAt(randomInt(s.length)); });
+    while (out.length < 16) { out.push(all.charAt(randomInt(all.length))); }
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = randomInt(i + 1);
+      var t = out[i]; out[i] = out[j]; out[j] = t;
+    }
+    return out.join('');
+  }
+
+  function toB64(u8) { return btoa(String.fromCharCode.apply(null, Array.prototype.slice.call(u8))); }
+  function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function cryptoReady() { return !!(window.crypto && crypto.subtle); }
+
+  function hashPassword(pw, saltB64) {
+    var enc = new TextEncoder();
+    var salt = saltB64 ? fromB64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+    return crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits'])
+      .then(function (key) {
+        return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+      })
+      .then(function (bits) { return { salt: toB64(salt), hash: toB64(new Uint8Array(bits)) }; });
+  }
+
+  function showMsg(el, text, kind) {
+    el.textContent = text;
+    el.className = 'form-message ' + (kind || '');
+  }
+
+  function wirePasswordToggle(checkId, inputIds) {
+    var box = $(checkId);
+    if (!box) { return; }
+    box.addEventListener('change', function () {
+      inputIds.forEach(function (id) { var el = $(id); if (el) { el.type = box.checked ? 'text' : 'password'; } });
+    });
+  }
+
+  function initSignup() {
+    var form = $('signupForm');
+    if (!form) { return; }
+    var pw = $('suPassword'), bar = $('strengthBar'), label = $('strengthLabel'), list = $('strengthChecks');
+    var msg = $('suMsg');
+
+    function hints() {
+      var email = $('suEmail').value.split('@')[0];
+      return $('suName').value.split(/\s+/).concat([email]);
+    }
+    function refresh() {
+      var r = evaluatePassword(pw.value, hints());
+      bar.style.width = (r.empty ? 0 : Math.max(r.pct, 8)) + '%';
+      bar.className = 'strength-bar ' + (r.level ? 's-' + r.level.toLowerCase() : '');
+      label.textContent = r.empty ? 'Type a password to check it' : 'Strength: ' + r.level;
+      list.innerHTML = r.checks.map(function (c) {
+        return '<li class="' + (r.empty ? '' : c.ok ? 'pass' : 'fail') + '">' + (!r.empty && c.ok ? '✅ ' : '⭕ ') + esc(c.label) + '</li>';
+      }).join('');
+      return r;
+    }
+    ['input', 'change'].forEach(function (ev) {
+      pw.addEventListener(ev, refresh);
+      $('suName').addEventListener(ev, refresh);
+      $('suEmail').addEventListener(ev, refresh);
+    });
+    refresh();
+    wirePasswordToggle('suShow', ['suPassword', 'suConfirm']);
+
+    $('genPassword').addEventListener('click', function () {
+      if (!cryptoReady()) { showMsg(msg, 'Password generator needs a secure (https) page.', 'error'); return; }
+      var p = generatePassword();
+      pw.value = p; $('suConfirm').value = p;
+      $('suShow').checked = true;
+      pw.type = 'text'; $('suConfirm').type = 'text';
+      refresh();
+      showMsg(msg, 'Strong password created. Write it down or save it somewhere safe!', 'success');
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('suName').value.trim();
+      var email = $('suEmail').value.trim().toLowerCase();
+      if (name.length < 2) { showMsg(msg, 'Please enter your name.', 'error'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showMsg(msg, 'Please enter a valid email address.', 'error'); return; }
+      var r = refresh();
+      if (!r.ok) { showMsg(msg, 'Your password needs to be at least "Good". Check the list below the meter.', 'error'); return; }
+      if (pw.value !== $('suConfirm').value) { showMsg(msg, 'The two passwords do not match.', 'error'); return; }
+      if (!cryptoReady()) { showMsg(msg, 'Accounts need a secure (https) page. Open your published Code.org link.', 'error'); return; }
+      var users = getUsers();
+      if (users[email]) { showMsg(msg, 'An account with that email already exists. Try signing in.', 'error'); return; }
+      showMsg(msg, 'Creating your account…', '');
+      hashPassword(pw.value).then(function (h) {
+        users[email] = { name: name, salt: h.salt, hash: h.hash, created: Date.now() };
+        save(USERS_KEY, users);
+        // move any guest list into the new account
+        var guest = load(dataKeyFor(null), null);
+        if (guest && (guest.items && guest.items.length || guest.budget)) { save(dataKeyFor(email), guest); }
+        save(SESSION_KEY, email);
+        showMsg(msg, 'Account created! Taking you to FoodWise…', 'success');
+        setTimeout(afterAuth, 900);
+      });
+    });
+  }
+
+  function initSignin() {
+    var form = $('signinForm');
+    if (!form) { return; }
+    var msg = $('siMsg');
+    var fails = 0, lockedUntil = 0;
+    wirePasswordToggle('siShow', ['siPassword']);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (Date.now() < lockedUntil) {
+        showMsg(msg, 'Too many tries. Wait ' + Math.ceil((lockedUntil - Date.now()) / 1000) + ' seconds and try again.', 'error');
+        return;
+      }
+      if (!cryptoReady()) { showMsg(msg, 'Sign in needs a secure (https) page. Open your published Code.org link.', 'error'); return; }
+      var email = $('siEmail').value.trim().toLowerCase();
+      var user = getUsers()[email];
+      var bad = function () {
+        fails++;
+        if (fails >= 5) { lockedUntil = Date.now() + 30000; fails = 0; showMsg(msg, 'Too many tries. Please wait 30 seconds.', 'error'); }
+        else { showMsg(msg, 'Email or password is incorrect.', 'error'); }
+      };
+      if (!user) { bad(); return; }
+      hashPassword($('siPassword').value, user.salt).then(function (h) {
+        if (h.hash !== user.hash) { bad(); return; }
+        save(SESSION_KEY, email);
+        showMsg(msg, 'Welcome back, ' + user.name + '! Loading your plan…', 'success');
+        setTimeout(afterAuth, 700);
+      });
+    });
+  }
+
+  /* ---------- 3. NAVIGATION ---------- */
+  function initNav() {
+    var btn = $('menuButton'), nav = $('mainNav');
+    if (btn && nav) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.addEventListener('click', function () {
+        var open = nav.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+    if (!nav) { return; }
+    var u = currentUser();
+    var host = document.querySelector('.site-header') || nav.parentNode;
+    var wrap = document.createElement('div');
+    wrap.className = 'auth-nav';
+    if (u) {
+      wrap.innerHTML = '<span class="user-chip">👤 ' + esc(u.name.split(' ')[0]) + '</span><a href="#" id="logoutLink" class="nav-ghost">Log out</a>';
+    } else {
+      wrap.innerHTML = '<a href="#signin" class="nav-ghost">Sign in</a><a href="#signup" class="nav-cta">Create account</a>';
+    }
+    host.appendChild(wrap);
+    var out = $('logoutLink');
+    if (out) {
+      out.addEventListener('click', function (e) {
+        e.preventDefault();
+        save(SESSION_KEY, null);
+        location.hash = '#signin'; location.reload();
+      });
+    }
+  }
+
+  /* ---------- 4. BUDGET PLANNER ---------- */
+  var CATEGORIES = [['🥦 Fruits & vegetables', 0.25], ['🍞 Grains & bread', 0.20], ['🍗 Protein', 0.25],
+                    ['🥛 Dairy', 0.15], ['🧂 Pantry & extras', 0.15]];
+  var SAMPLE_ITEMS = [{ name: 'Rice (2 lb)', price: 2.49 }, { name: 'Dry beans', price: 1.79 }, { name: 'Apples', price: 3.99 },
+    { name: 'Eggs (dozen)', price: 3.29 }, { name: 'Bread', price: 2.49 }, { name: 'Milk', price: 3.49 }, { name: 'Carrots', price: 1.99 }];
+
+  // Typical US grocery prices (one common package). Estimates only - edit to match your store.
+  var PRICES = {
+    'rice': 2.49, 'brown rice': 2.99, 'beans': 1.79, 'black beans': 1.29, 'lentils': 1.99, 'pasta': 1.49, 'spaghetti': 1.49,
+    'macaroni': 1.49, 'noodles': 1.29, 'bread': 2.49, 'tortillas': 2.99, 'bagels': 3.49, 'oatmeal': 3.99, 'oats': 3.99,
+    'cereal': 3.99, 'flour': 3.49, 'sugar': 3.29, 'peanut butter': 2.99, 'jelly': 2.49, 'honey': 4.49, 'syrup': 4.29,
+    'eggs': 3.29, 'milk': 3.49, 'cheese': 3.49, 'yogurt': 4.99, 'butter': 4.49, 'cream cheese': 2.49, 'sour cream': 2.29,
+    'chicken': 6.99, 'chicken breast': 7.99, 'ground beef': 5.99, 'beef': 7.99, 'steak': 9.99, 'pork': 5.49, 'pork chops': 5.99,
+    'turkey': 5.49, 'hot dogs': 3.29, 'bacon': 5.99, 'sausage': 4.49, 'ham': 4.99, 'fish': 6.99, 'salmon': 8.99, 'tuna': 1.19,
+    'shrimp': 8.99, 'tofu': 2.49, 'apples': 3.99, 'bananas': 1.29, 'oranges': 4.49, 'grapes': 3.99, 'strawberries': 3.99,
+    'blueberries': 3.99, 'watermelon': 5.99, 'pears': 2.99, 'peaches': 3.49, 'lemons': 3.49, 'avocado': 1.25, 'potatoes': 3.99,
+    'sweet potatoes': 2.99, 'onions': 1.99, 'garlic': 0.79, 'carrots': 1.99, 'broccoli': 2.49, 'lettuce': 2.29, 'spinach': 2.99,
+    'tomatoes': 2.99, 'cucumber': 0.89, 'bell pepper': 1.29, 'celery': 2.29, 'cabbage': 1.99, 'corn': 1.19, 'peas': 1.49,
+    'green beans': 1.49, 'frozen vegetables': 1.79, 'frozen pizza': 5.99, 'soup': 1.49, 'tomato sauce': 1.29, 'spaghetti sauce': 2.49,
+    'salsa': 2.99, 'ketchup': 2.99, 'mayo': 3.99, 'mustard': 1.99, 'cooking oil': 3.99, 'olive oil': 7.99, 'salt': 1.29,
+    'pepper': 2.49, 'coffee': 7.99, 'tea': 3.49, 'juice': 3.99, 'water': 4.99, 'soda': 1.99, 'chips': 3.49, 'crackers': 2.99,
+    'cookies': 3.29, 'granola bars': 3.99, 'popcorn': 2.49, 'ice cream': 4.49, 'pizza': 5.99
+  };
+  var PRICE_KEYS = Object.keys(PRICES).sort(function (a, b) { return b.length - a.length; });
+  function stem(s) { return s.toLowerCase().trim().replace(/(es|s)$/, ''); }
+  function estimatePrice(name) {
+    var n = stem(name);
+    if (n.length < 3) { return 0; }
+    var i, k;
+    for (i = 0; i < PRICE_KEYS.length; i++) {          // "brown rice" contains "rice"
+      k = stem(PRICE_KEYS[i]);
+      if (n.indexOf(k) !== -1) { return PRICES[PRICE_KEYS[i]]; }
+    }
+    for (i = 0; i < PRICE_KEYS.length; i++) {          // partial typing: "ric" -> rice
+      k = stem(PRICE_KEYS[i]);
+      if (k.indexOf(n) === 0) { return PRICES[PRICE_KEYS[i]]; }
+    }
+    return 0;
+  }
+  function titleCase(s) { return s.replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+
+  function addItemToList(name, price, qty) {
+    var d = getData();
+    d.items.push({ name: name, price: price, qty: qty > 1 ? qty : 1 });
+    setData(d);
+  }
+
+  function initBudget() {
+    if (!$('setBudgetButton')) { return; }
+    var input = $('weeklyBudget');
+
+    function showBreakdown(v) {
+      var html = '<table class="mini-table"><tbody>';
+      for (var i = 0; i < CATEGORIES.length; i++) {
+        html += '<tr><td>' + CATEGORIES[i][0] + ' (' + Math.round(CATEGORIES[i][1] * 100) + '%)</td><td><b>' + money(v * CATEGORIES[i][1]) + '</b></td></tr>';
+      }
+      html += '</tbody></table><p class="fine-print">About ' + money(v / 7) + ' per day or ' + money(v / 21) + ' per meal (3 meals a day).</p>';
+      $('budgetBreakdown').innerHTML = html;
+    }
+
+    function render() {
+      var d = getData();
+      var ul = $('shoppingList');
+      var total = 0;
+      if (d.items.length === 0) {
+        ul.innerHTML = '<li class="empty-state">No items yet. Add an item to begin.</li>';
+      } else {
+        ul.innerHTML = '';
+        for (var i = 0; i < d.items.length; i++) {          // loop: build list + running total
+          total += d.items[i].price;
+          var li = document.createElement('li');
+          li.innerHTML = '<span>' + esc(d.items[i].name) + '</span><span class="item-right"><b>' + money(d.items[i].price) +
+            '</b><button class="remove-btn" data-i="' + i + '" aria-label="Remove ' + esc(d.items[i].name) + '">✕</button></span>';
+          ul.appendChild(li);
+        }
+      }
+      $('listTotal').textContent = money(total);
+      var msg = $('budgetMessage');
+      if (d.budget > 0) {
+        var left = d.budget - total;
+        $('remainingBudget').textContent = money(Math.abs(left)) + (left < 0 ? ' over' : '');
+        if (left < 0) { msg.textContent = '⚠️ Over budget by ' + money(-left) + '. Try a cheaper swap or remove an item.'; msg.className = 'status-message bad'; }
+        else if (total > d.budget * 0.9) { msg.textContent = '🟡 Close to your limit — only ' + money(left) + ' left.'; msg.className = 'status-message warn'; }
+        else { msg.textContent = '✅ On track! ' + money(left) + ' left in your budget.'; msg.className = 'status-message good'; }
+      } else {
+        $('remainingBudget').textContent = 'Set a budget';
+        msg.textContent = 'Set a weekly budget to see how your list compares.'; msg.className = 'status-message';
+      }
+    }
+
+    var d0 = getData();
+    if (d0.budget > 0) { input.value = d0.budget; showBreakdown(d0.budget); }
+
+    $('setBudgetButton').addEventListener('click', function () {
+      var v = parseFloat(input.value);
+      if (!(v > 0)) { $('budgetBreakdown').textContent = 'Please enter a budget greater than $0.'; return; }
+      var d = getData(); d.budget = v; setData(d);
+      showBreakdown(v); render();
+    });
+    input.addEventListener('input', function () {
+      var v = parseFloat(input.value);
+      if (v > 0) { var d = getData(); d.budget = v; setData(d); showBreakdown(v); render(); }
+    });
+
+    // ---- easy add flow: type a food -> price fills itself -> one click ----
+    var priceAuto = true;
+    var nameEl = $('itemName'), qtyEl = $('itemQty'), priceEl = $('itemPrice');
+    $('foodSuggestions').innerHTML = Object.keys(PRICES).map(function (k) { return '<option value="' + titleCase(k) + '"></option>'; }).join('');
+    var quick = ['rice', 'beans', 'eggs', 'milk', 'bread', 'bananas', 'chicken', 'pasta', 'apples', 'potatoes'];
+    $('quickAdd').innerHTML = quick.map(function (k) { return '<button class="chip" type="button" data-food="' + k + '">' + titleCase(k) + '<small>' + money(PRICES[k]) + '</small></button>'; }).join('');
+
+    function updatePreview() {
+      var name = nameEl.value.trim();
+      var qty = parseInt(qtyEl.value, 10); if (!(qty >= 1)) { qty = 1; }
+      var unit = parseFloat(priceEl.value);
+      var hint = $('priceHint');
+      if (!name) { hint.textContent = 'Type a food and its typical price appears here.'; $('linePreview').textContent = ''; return; }
+      if (!(unit > 0)) {
+        var est = estimatePrice(name);
+        if (est > 0) { unit = est; }
+      }
+      if (unit > 0) {
+        $('linePreview').textContent = titleCase(name) + (qty > 1 ? ' × ' + qty : '') + ' = ' + money(unit * qty);
+        hint.textContent = priceAuto ? 'Estimated price. Change it if your store charges something different.' : 'Using the price you typed.';
+      } else {
+        $('linePreview').textContent = '';
+        hint.textContent = 'No estimate for that one yet. Type its price in the box.';
+      }
+    }
+    nameEl.addEventListener('input', function () {
+      var est = estimatePrice(nameEl.value);
+      if (priceAuto || !priceEl.value) { priceEl.value = est > 0 ? est.toFixed(2) : ''; priceAuto = true; }
+      updatePreview();
+    });
+    priceEl.addEventListener('input', function () { priceAuto = false; updatePreview(); });
+    qtyEl.addEventListener('input', updatePreview);
+
+    function addFromForm() {
+      var name = nameEl.value.trim();
+      var qty = parseInt(qtyEl.value, 10); if (!(qty >= 1)) { qty = 1; }
+      var unit = parseFloat(priceEl.value);
+      if (!(unit > 0)) { unit = estimatePrice(name); }
+      var msg = $('budgetMessage');
+      if (!name) { msg.textContent = 'Type what you want to buy first.'; msg.className = 'status-message bad'; nameEl.focus(); return; }
+      if (!(unit > 0)) { msg.textContent = 'I do not know that price yet. Type it in the price box.'; msg.className = 'status-message bad'; priceEl.focus(); return; }
+      addItemToList(titleCase(name), Math.round(unit * qty * 100) / 100, qty);
+      nameEl.value = ''; priceEl.value = ''; qtyEl.value = '1'; priceAuto = true;
+      updatePreview(); nameEl.focus();
+      render();
+    }
+    $('addItemButton').addEventListener('click', addFromForm);
+    nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { addFromForm(); } });
+    priceEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { addFromForm(); } });
+    $('quickAdd').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.chip') : null;
+      if (!b) { return; }
+      var f = b.getAttribute('data-food');
+      addItemToList(titleCase(f), PRICES[f], 1);
+      render();
+    });
+
+    $('shoppingList').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.remove-btn') : null;
+      if (!b) { return; }
+      var d = getData(); d.items.splice(parseInt(b.getAttribute('data-i'), 10), 1); setData(d); render();
+    });
+    $('clearListButton').addEventListener('click', function () {
+      var d = getData(); d.items = []; setData(d); render();
+    });
+    $('clearListButton').insertAdjacentHTML('beforebegin', '<button class="text-button" id="copyListButton" type="button">Copy list</button> ');
+    $('copyListButton').addEventListener('click', function () {
+      var d = getData();
+      var text = 'FoodWise list\n' + d.items.map(function (it) { return '- ' + it.name + (it.qty > 1 ? ' x' + it.qty : '') + ': ' + money(it.price); }).join('\n') +
+        '\nTotal: ' + money(d.items.reduce(function (s, it) { return s + it.price; }, 0));
+      var done = function () { $('copyListButton').textContent = 'Copied ✓'; setTimeout(function () { $('copyListButton').textContent = 'Copy list'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done); }
+      else { window.prompt('Copy your list:', text); }
+    });
+    $('starterListButton').addEventListener('click', function () {
+      var d = getData();
+      SAMPLE_ITEMS.forEach(function (s) {
+        var exists = d.items.some(function (it) { return it.name === s.name; });
+        if (!exists) { d.items.push({ name: s.name, price: s.price }); }
+      });
+      setData(d); render();
+    });
+    refreshers.budget = function () { var dd = getData(); if (dd.budget > 0) { input.value = dd.budget; showBreakdown(dd.budget); } render(); };
+    render();
+  }
+
+  /* ---------- 5. STORE FINDER + UNIT PRICE ---------- */
+  function mapsSearchUrl(q) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
+  function looksLikeAddress(s) {
+    return /^\d+\s+\w+.*\b(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|ct|court|way|pl|place|apt|unit)\b/i.test(s.trim());
+  }
+
+  function initStores() {
+    var form = $('storeSearchForm');
+    if (!form) { return; }
+    var d0 = getData();
+    if (d0.area) { $('storeArea').value = d0.area; }
+    if (d0.storeKind) { $('storeKind').value = d0.storeKind; }
+    refreshers.stores = function () { var dd = getData(); if (dd.area && !$('storeArea').value) { $('storeArea').value = dd.area; } };
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var area = $('storeArea').value.trim();
+      var kindSel = $('storeKind');
+      var kind = kindSel.value;
+      var kindLabel = kindSel.options[kindSel.selectedIndex].text;
+      var budget = parseFloat($('storeBudget').value);
+      var out = $('storeOutput');
+      if (looksLikeAddress(area)) {
+        out.innerHTML = '<p class="eyebrow">PRIVACY</p><h2>Use a city or ZIP</h2><p class="muted">Please enter a city or ZIP code instead of a full street address.</p>';
+        return;
+      }
+      var d = getData(); d.area = area; d.storeKind = kind; setData(d);
+      var html = '<p class="eyebrow">SEARCH RESULTS</p><h2>' + esc(kindLabel) + ' near ' + esc(area) + '</h2><ul class="link-list">' +
+        '<li><a href="' + mapsSearchUrl(kind + ' near ' + area) + '" target="_blank" rel="noopener">📍 Open ' + esc(kindLabel) + ' in Google Maps</a></li>' +
+        '<li><a href="https://www.google.com/search?q=' + encodeURIComponent(kind + ' weekly ad deals ' + area) + '" target="_blank" rel="noopener">🏷️ Search this week\'s deals</a></li>' +
+        '<li><a href="https://www.google.com/search?q=' + encodeURIComponent('grocery coupons ' + area) + '" target="_blank" rel="noopener">✂️ Find coupons nearby</a></li>' +
+        '<li><a href="#map">🗺️ See it on the FoodWise map</a></li>' +
+        '<li><a href="https://www.feedingamerica.org/find-your-local-foodbank" target="_blank" rel="noopener">🤝 Find a food bank (Feeding America)</a></li>' +
+        '<li><a href="https://www.211.org/" target="_blank" rel="noopener">☎️ Dial 211 for local food help</a></li></ul>';
+      if (budget > 0) {
+        html += '<div class="budget-callout"><b>Your budget:</b> ' + money(budget) + ' per week ≈ ' + money(budget / 7) + ' a day or ' + money(budget / 21) +
+          ' a meal. <a href="#budget">Plan your list →</a></div>';
+      }
+      out.innerHTML = html;
+    });
+  }
+
+  var UNIT_TO_BASE = {
+    'oz': ['weight', 1], 'lb': ['weight', 16], 'g': ['weight', 0.035274], 'kg': ['weight', 35.274],
+    'fl oz': ['volume', 1], 'gal': ['volume', 128], 'L': ['volume', 33.814], 'mL': ['volume', 0.033814],
+    'each': ['count', 1]
+  };
+  var BASE_LABEL = { weight: 'oz', volume: 'fl oz', count: 'item' };
+
+  function initUnitPrice() {
+    var rows = $('unitRows');
+    if (!rows) { return; }
+    var unitOptions = Object.keys(UNIT_TO_BASE).map(function (u) { return '<option>' + u + '</option>'; }).join('');
+    var html = '';
+    for (var i = 1; i <= 3; i++) {
+      html += '<div class="unit-row"><input class="u-name" placeholder="Product ' + i + '" aria-label="Product ' + i + ' name">' +
+        '<input class="u-price" type="number" min="0.01" step="0.01" placeholder="Price $" aria-label="Product ' + i + ' price">' +
+        '<input class="u-size" type="number" min="0.01" step="0.01" placeholder="Size" aria-label="Product ' + i + ' size">' +
+        '<select class="u-unit" aria-label="Product ' + i + ' unit">' + unitOptions + '</select></div>';
+    }
+    rows.innerHTML = html;
+    $('unitCompare').addEventListener('click', function () {
+      var out = $('unitResult');
+      var found = [];
+      Array.prototype.forEach.call(rows.querySelectorAll('.unit-row'), function (row, idx) {
+        var price = parseFloat(row.querySelector('.u-price').value);
+        var size = parseFloat(row.querySelector('.u-size').value);
+        if (price > 0 && size > 0) {
+          var unit = row.querySelector('.u-unit').value;
+          var info = UNIT_TO_BASE[unit];
+          found.push({ name: row.querySelector('.u-name').value.trim() || ('Product ' + (idx + 1)),
+                       kind: info[0], per: price / (size * info[1]) });
+        }
+      });
+      if (found.length < 2) { out.innerHTML = '<p class="status-message bad">Fill in the price and size for at least two products.</p>'; return; }
+      var kinds = found.map(function (f) { return f.kind; });
+      if (kinds.some(function (k) { return k !== kinds[0]; })) {
+        out.innerHTML = '<p class="status-message bad">Compare products measured the same way (weight with weight, liquid with liquid, count with count).</p>'; return;
+      }
+      found.sort(function (a, b) { return a.per - b.per; });
+      var unitName = BASE_LABEL[kinds[0]];
+      var html = '<table class="mini-table"><tbody>';
+      found.forEach(function (f, i) {
+        var digits = f.per < 0.1 ? 3 : 2;
+        html += '<tr' + (i === 0 ? ' class="best-row"' : '') + '><td>' + (i === 0 ? '🏆 ' : '') + esc(f.name) + '</td><td><b>$' + f.per.toFixed(digits) + ' per ' + unitName + '</b></td></tr>';
+      });
+      html += '</tbody></table>';
+      var worst = found[found.length - 1];
+      if (worst.per > found[0].per) {
+        html += '<p class="status-message good">' + esc(found[0].name) + ' costs about ' + Math.round((1 - found[0].per / worst.per) * 100) + '% less per ' + unitName + ' than ' + esc(worst.name) + '.</p>';
+      }
+      out.innerHTML = html;
+    });
+  }
+
+  /* ---------- 6. NEARBY MAP ---------- */
+  function initMap() {
+    if (!$('showMapButton')) { return; }
+    var area = $('mapArea'), type = $('mapType'), frame = $('mapFrame'), out = $('mapOutput');
+    var d0 = getData();
+    if (d0.area) { area.value = d0.area; }
+    if (d0.mapType) { type.value = d0.mapType; }
+    refreshers.map = function () { var dd = getData(); if (dd.area && !area.value) { area.value = dd.area; } };
+
+    function showMap(query, label, budget) {
+      frame.src = 'https://maps.google.com/maps?output=embed&q=' + encodeURIComponent(query);
+      var html = '<p class="eyebrow">MAP SEARCH</p><h2>' + esc(label) + '</h2>' +
+        '<p class="muted">Showing: <b>' + esc(query) + '</b></p><ul class="link-list">' +
+        '<li><a href="' + mapsSearchUrl(query) + '" target="_blank" rel="noopener">📍 Open in Google Maps (full screen, directions)</a></li>' +
+        '<li><a href="https://www.google.com/search?q=' + encodeURIComponent(query + ' weekly ad') + '" target="_blank" rel="noopener">🏷️ Search deals</a></li>';
+      if (/pantr/i.test(query)) {
+        html += '<li><a href="https://www.feedingamerica.org/find-your-local-foodbank" target="_blank" rel="noopener">🤝 Feeding America food bank finder</a></li>' +
+                '<li><a href="https://www.211.org/" target="_blank" rel="noopener">☎️ Dial 211 for food help</a></li>';
+      }
+      html += '</ul>';
+      if (budget > 0) { html += '<div class="budget-callout">Your budget ≈ ' + money(budget / 7) + ' a day. <a href="#budget">Plan your list →</a></div>'; }
+      html += '<p class="fine-print">If the map above stays blank, your school network may block embeds. Use the Google Maps link instead.</p>';
+      out.innerHTML = html;
+    }
+
+    function searchFromForm() {
+      var a = area.value.trim();
+      if (!a) { out.innerHTML = '<p class="eyebrow">MAP SEARCH</p><h2>Enter an area</h2><p class="muted">Type a city or ZIP code first.</p>'; return; }
+      if (looksLikeAddress(a)) { out.innerHTML = '<p class="eyebrow">PRIVACY</p><h2>Use a city or ZIP</h2><p class="muted">Please do not enter a full street address.</p>'; return; }
+      var t = type.value;
+      var d = getData(); d.area = a; d.mapType = t; setData(d);
+      showMap(t + ' near ' + a, type.options[type.selectedIndex].text + ' near ' + a, parseFloat($('mapBudget').value));
+    }
+    $('showMapButton').addEventListener('click', searchFromForm);
+    area.addEventListener('keydown', function (e) { if (e.key === 'Enter') { searchFromForm(); } });
+
+    $('showMapButton').insertAdjacentHTML('afterend', ' <button class="button secondary" id="locateButton" type="button">📍 Use my location</button>');
+    $('locateButton').addEventListener('click', function () {
+      if (!navigator.geolocation) { out.innerHTML = '<p class="muted">Your browser cannot share location. Type a city or ZIP instead.</p>'; return; }
+      out.innerHTML = '<p class="muted">Asking your browser for permission…</p>';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        // rounded to ~1 km and never saved, to protect privacy
+        var spot = pos.coords.latitude.toFixed(2) + ',' + pos.coords.longitude.toFixed(2);
+        showMap(type.value + ' near ' + spot, type.options[type.selectedIndex].text + ' near you', parseFloat($('mapBudget').value));
+      }, function () {
+        out.innerHTML = '<p class="muted">Location permission was not given. Type a city or ZIP instead.</p>';
+      }, { timeout: 10000 });
+    });
+
+    if (d0.area) { searchFromForm(); }
+  }
+
+  /* ---------- 7. AI FOOD SCANNER + CALORIE LOG ---------- */
+  // [name, group, calories, typical serving]  (approximate values)
+  var FOODS = [
+    ['Apple', 'Fruit', 95, '1 medium'], ['Banana', 'Fruit', 105, '1 medium'], ['Orange', 'Fruit', 62, '1 medium'],
+    ['Grapes', 'Fruit', 104, '1 cup'], ['Strawberries', 'Fruit', 49, '1 cup'], ['Blueberries', 'Fruit', 84, '1 cup'],
+    ['Watermelon', 'Fruit', 46, '1 cup diced'],
+    ['Broccoli', 'Vegetables', 31, '1 cup chopped'], ['Carrots', 'Vegetables', 52, '1 cup chopped'],
+    ['Green salad (no dressing)', 'Vegetables', 20, '2 cups'], ['Corn', 'Vegetables', 130, '1 cup'],
+    ['Baked potato', 'Vegetables', 161, '1 medium'], ['Tomato', 'Vegetables', 22, '1 medium'],
+    ['White rice', 'Grains', 205, '1 cup cooked'], ['Brown rice', 'Grains', 216, '1 cup cooked'],
+    ['Pasta', 'Grains', 220, '1 cup cooked'], ['Bread', 'Grains', 80, '1 slice'],
+    ['Oatmeal', 'Grains', 154, '1 cup cooked'], ['Flour tortilla', 'Grains', 140, '1 medium'],
+    ['Breakfast cereal', 'Grains', 120, '1 cup'],
+    ['Egg', 'Protein', 72, '1 large'], ['Chicken breast', 'Protein', 140, '3 oz cooked'],
+    ['Ground beef', 'Protein', 215, '3 oz cooked'], ['Salmon', 'Protein', 175, '3 oz cooked'],
+    ['Black beans', 'Protein', 114, '1/2 cup cooked'], ['Tofu', 'Protein', 94, '1/2 cup'],
+    ['Peanut butter', 'Protein', 190, '2 tbsp'], ['Canned tuna', 'Protein', 90, '3 oz'],
+    ['Milk (2%)', 'Dairy', 122, '1 cup'], ['Cheddar cheese', 'Dairy', 113, '1 oz'],
+    ['Plain yogurt', 'Dairy', 110, '3/4 cup'],
+    ['Pizza (cheese)', 'Other', 285, '1 slice'], ['Hamburger', 'Other', 350, '1 sandwich'],
+    ['French fries', 'Other', 365, 'medium order'], ['Cookie', 'Other', 150, '1 medium'],
+    ['Soda', 'Other', 150, '12 oz can'], ['Potato chips', 'Other', 150, '1 oz bag']
+  ];
+
+  function groupFromClass(name) {
+    var n = name.toLowerCase();
+    if (n.indexOf('fruit') !== -1) { return 'Fruit'; }
+    if (n.indexOf('veg') !== -1) { return 'Vegetables'; }
+    if (n.indexOf('grain') !== -1) { return 'Grains'; }
+    if (n.indexOf('protein') !== -1 || n.indexOf('meat') !== -1) { return 'Protein'; }
+    if (n.indexOf('dairy') !== -1) { return 'Dairy'; }
+    return '';
+  }
+
+  function initScanner() {
+    if (!$('foodSelect')) { return; }
+    var select = $('foodSelect'), container = $('tmImageContainer');
+    var model = null, stream = null, video = null;
+
+    // fill the food list, grouped
+    var groups = {};
+    FOODS.forEach(function (f, i) { (groups[f[1]] = groups[f[1]] || []).push('<option value="' + i + '">' + esc(f[0]) + ' — ' + esc(f[3]) + '</option>'); });
+    select.innerHTML = Object.keys(groups).map(function (g) { return '<optgroup label="' + g + '">' + groups[g].join('') + '</optgroup>'; }).join('');
+
+    function currentFood() { return FOODS[parseInt(select.value, 10)]; }
+    function currentKcal() {
+      var s = parseFloat($('servings').value);
+      if (!(s > 0)) { s = 0; }
+      return { servings: s, kcal: Math.round(currentFood()[2] * s) };
+    }
+    function updateCal() {
+      var f = currentFood(), c = currentKcal();
+      $('calResult').innerHTML = '<span class="cal-big">' + c.kcal + ' kcal</span><small>' + esc(f[0]) + ' · ' + c.servings + ' × (' + esc(f[3]) + ' ≈ ' + f[2] + ' kcal)</small>';
+      $('detectedItem').value = f[0].toLowerCase();
+      var est = estimatePrice(f[0]);
+      $('detectedPrice').value = est > 0 ? est.toFixed(2) : '';
+    }
+    select.addEventListener('change', updateCal);
+    $('servings').addEventListener('input', updateCal);
+    updateCal();
+
+    function chooseFromPrediction(label) {
+      var n = label.toLowerCase();
+      var exact = -1;
+      FOODS.forEach(function (f, i) { if (exact === -1 && (n === f[0].toLowerCase() || n.indexOf(f[0].toLowerCase()) !== -1)) { exact = i; } });
+      if (exact === -1) {
+        var g = groupFromClass(label);
+        if (g) { exact = FOODS.findIndex(function (f) { return f[1] === g; }); }
+      }
+      if (exact !== -1) { select.value = String(exact); updateCal(); }
+    }
+
+    function predict(source) {
+      if (!model) {
+        $('tmPredictions').innerHTML = 'No model connected. Pick the food from the list below, or connect your Teachable Machine model under "Optional" to get automatic guesses.';
+        return;
+      }
+      $('tmPredictions').textContent = 'Analyzing…';
+      model.predict(source).then(function (preds) {
+        preds.sort(function (a, b) { return b.probability - a.probability; });
+        $('tmPredictions').innerHTML = preds.slice(0, 5).map(function (p) {
+          var pct = Math.round(p.probability * 100);
+          return '<div class="pred-row"><span>' + esc(p.className) + '</span><div class="pred-track"><div class="pred-fill" style="width:' + pct + '%"></div></div><b>' + pct + '%</b></div>';
+        }).join('') + '<p class="fine-print">Top guess: <b>' + esc(preds[0].className) + '</b>. Check the food list — the model can be wrong.</p>';
+        if (preds[0].probability >= 0.5) { chooseFromPrediction(preds[0].className); }
+      }).catch(function () { $('tmPredictions').textContent = 'The model could not analyze that image. Try another photo.'; });
+    }
+
+    function showImage(src) {
+      var img = new Image();
+      img.alt = 'Your food photo';
+      img.onload = function () { predict(img); };
+      img.src = src;
+      container.innerHTML = '';
+      container.appendChild(img);
+    }
+
+    $('foodPhoto').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) { return; }
+      if (file.type.indexOf('image/') !== 0) { $('addStatus').textContent = 'Please choose an image file.'; return; }
+      stopCamera();
+      var reader = new FileReader();
+      reader.onload = function () { showImage(reader.result); };
+      reader.readAsDataURL(file);
+    });
+
+    function stopCamera() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); }
+      stream = null;
+      $('startWebcam').textContent = 'Use camera';
+      $('capturePhoto').disabled = true;
+    }
+    $('startWebcam').addEventListener('click', function () {
+      if (stream) { stopCamera(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $('tmPredictions').textContent = 'Camera is not available here. Use "Upload a food photo" instead (on a phone it can open the camera).'; return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+        stream = s;
+        video = document.createElement('video');
+        video.autoplay = true; video.muted = true; video.setAttribute('playsinline', '');
+        video.srcObject = s;
+        container.innerHTML = '';
+        container.appendChild(video);
+        $('startWebcam').textContent = 'Stop camera';
+        $('capturePhoto').disabled = false;
+      }).catch(function () {
+        $('tmPredictions').textContent = 'Camera permission was blocked. Allow the camera in your browser, or upload a photo instead.';
+      });
+    });
+    $('capturePhoto').addEventListener('click', function () {
+      if (!video || !video.videoWidth) { return; }
+      var canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      var url = canvas.toDataURL('image/jpeg', 0.9);
+      stopCamera();
+      showImage(url);
+    });
+
+    // Teachable Machine model (optional)
+    function loadModel() {
+      var url = $('tmModelUrl').value.trim();
+      var status = $('tmStatus');
+      if (!/^https?:\/\//i.test(url)) { status.textContent = 'Paste the full model link that starts with https://'; return; }
+      if (url.charAt(url.length - 1) !== '/') { url += '/'; }
+      status.textContent = 'Loading model…';
+      ensureTM().then(function () { return tmImage.load(url + 'model.json', url + 'metadata.json'); }).then(function (m) {
+        model = m;
+        var d = getData(); d.tmUrl = url; setData(d);
+        status.textContent = '✅ Model loaded with ' + m.getTotalClasses() + ' classes. Upload or take a photo to test it.';
+        var img = container.querySelector('img');
+        if (img) { predict(img); }
+      }).catch(function () { status.textContent = 'Could not load that model. Check that you are online, the link is public, and it ends with the model id.'; });
+    }
+    $('loadTmModel').addEventListener('click', loadModel);
+    var savedUrl = getData().tmUrl;
+    if (savedUrl) { $('tmModelUrl').value = savedUrl; }
+
+    // add to budget planner
+    $('addDetectedItem').addEventListener('click', function () {
+      var name = $('detectedItem').value.trim();
+      var price = parseFloat($('detectedPrice').value);
+      var s = $('addStatus');
+      if (!name || !(price > 0)) { s.textContent = 'Enter an item name and an estimated price above $0.'; return; }
+      addItemToList(name, price);
+      s.innerHTML = 'Added ' + esc(name) + ' (' + money(price) + '). <a href="#budget">Open Budget Planner →</a>';
+      $('detectedPrice').value = '';
+    });
+
+    // calorie log
+    function todaysLog(d) { return d.log.filter(function (e) { return e.date === todayStr(); }); }
+    function renderLog() {
+      var d = getData();
+      var items = todaysLog(d);
+      var total = items.reduce(function (s, e) { return s + e.kcal; }, 0);
+      $('calGoal').value = d.calGoal;
+      $('logList').innerHTML = items.length ? items.map(function (e) {
+        var idx = d.log.indexOf(e);
+        return '<li><span>' + esc(e.name) + '</span><span class="item-right"><b>' + e.kcal + ' kcal</b><button class="remove-btn" data-i="' + idx + '" aria-label="Remove">✕</button></span></li>';
+      }).join('') : '<li class="empty-state">Nothing logged today yet.</li>';
+      $('logTotal').textContent = total + ' kcal';
+      var goal = d.calGoal > 0 ? d.calGoal : 2000;
+      var pct = Math.min(100, Math.round(total / goal * 100));
+      $('calBar').style.width = pct + '%';
+      $('calBar').className = 'cal-bar-fill' + (total > goal ? ' over' : '');
+      $('logMessage').textContent = total > goal ? 'You are ' + (total - goal) + ' kcal above your goal today.' : (goal - total) + ' kcal left toward your goal today.';
+    }
+    $('addToLog').addEventListener('click', function () {
+      var f = currentFood(), c = currentKcal();
+      if (c.servings <= 0) { $('calResult').textContent = 'Enter a number of servings above 0.'; return; }
+      var d = getData();
+      d.log.push({ name: f[0] + ' × ' + c.servings, kcal: c.kcal, date: todayStr() });
+      d.log = d.log.slice(-300);
+      setData(d); renderLog();
+    });
+    $('logList').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.remove-btn') : null;
+      if (!b) { return; }
+      var d = getData(); d.log.splice(parseInt(b.getAttribute('data-i'), 10), 1); setData(d); renderLog();
+    });
+    $('clearLog').addEventListener('click', function () {
+      var d = getData(); d.log = d.log.filter(function (e) { return e.date !== todayStr(); }); setData(d); renderLog();
+    });
+    $('calGoal').addEventListener('change', function () {
+      var g = parseInt(this.value, 10);
+      var d = getData(); d.calGoal = g > 0 ? g : 2000; setData(d); renderLog();
+    });
+    refreshers.food = renderLog;
+    renderLog();
+
+    // packaged food lookup (Open Food Facts - free, no key)
+    $('offSearch').addEventListener('click', function () {
+      var q = $('offQuery').value.trim();
+      var out = $('offResults');
+      if (!q) { out.textContent = 'Type a food or brand name first.'; return; }
+      out.textContent = 'Searching…';
+      var url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(q) +
+        '&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,serving_size';
+      fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+        var list = (data.products || []).filter(function (p) { return p.product_name && p.nutriments && p.nutriments['energy-kcal_100g'] != null; }).slice(0, 5);
+        if (!list.length) { out.textContent = 'No results with calorie info. Try a simpler name.'; return; }
+        out.innerHTML = '<ul class="shopping-list">' + list.map(function (p) {
+          var kcal = Math.round(p.nutriments['energy-kcal_100g']);
+          var label = p.product_name + (p.brands ? ' (' + p.brands.split(',')[0] + ')' : '');
+          return '<li><span>' + esc(label) + '<small class="block muted">' + kcal + ' kcal per 100 g</small></span>' +
+            '<button class="button secondary off-add" data-name="' + esc(label) + '" data-kcal="' + kcal + '" type="button">Log 100 g</button></li>';
+        }).join('') + '</ul>';
+      }).catch(function () { out.textContent = 'Could not reach the food database. Check your connection and try again.'; });
+    });
+    $('offResults').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.off-add') : null;
+      if (!b) { return; }
+      var d = getData();
+      d.log.push({ name: b.getAttribute('data-name') + ' (100 g)', kcal: parseInt(b.getAttribute('data-kcal'), 10), date: todayStr() });
+      setData(d); renderLog();
+      b.textContent = 'Logged ✓';
+    });
+  }
+
+  /* ---------- 8. HOME PAGE MINI-CHALLENGES ---------- */
+  var KW = {
+    produce: ['apple', 'banana', 'orange', 'grape', 'berry', 'carrot', 'broccoli', 'lettuce', 'salad', 'spinach', 'tomato', 'potato', 'onion', 'fruit', 'veg', 'pepper', 'cucumber', 'corn', 'pear', 'peach', 'melon', 'celery', 'cabbage'],
+    staple: ['rice', 'bread', 'pasta', 'oat', 'cereal', 'flour', 'tortilla', 'noodle'],
+    protein: ['egg', 'chicken', 'beef', 'pork', 'fish', 'tuna', 'salmon', 'bean', 'lentil', 'tofu', 'peanut', 'turkey', 'meat'],
+    breakfast: ['egg', 'oat', 'milk', 'bread', 'cereal', 'banana', 'yogurt', 'apple', 'toast']
+  };
+  function countMatches(items, words) {
+    return items.filter(function (it) {
+      var n = it.name.toLowerCase();
+      return words.some(function (w) { return n.indexOf(w) !== -1; });
+    }).length;
+  }
+  var CHALLENGES = [
+    { badge: '🥗 BALANCED', title: 'Build a balanced basket',
+      text: 'Add one fruit or vegetable, one staple, and one protein to your shopping list.',
+      check: function (d) {
+        var a = countMatches(d.items, KW.produce) > 0, b = countMatches(d.items, KW.staple) > 0, c = countMatches(d.items, KW.protein) > 0;
+        return { done: a && b && c, note: 'Produce ' + (a ? '✅' : '⭕') + '  Staple ' + (b ? '✅' : '⭕') + '  Protein ' + (c ? '✅' : '⭕') };
+      } },
+    { badge: '💰 SAVER', title: 'Stay under budget',
+      text: 'Set a weekly budget, then build a list of at least 3 items that costs less than it.',
+      check: function (d) {
+        var total = d.items.reduce(function (s, it) { return s + it.price; }, 0);
+        return { done: d.budget > 0 && d.items.length >= 3 && total <= d.budget, note: d.budget > 0 ? d.items.length + ' items · ' + money(total) + ' of ' + money(d.budget) : 'No budget set yet.' };
+      } },
+    { badge: '📍 EXPLORER', title: 'Neighborhood explorer',
+      text: 'Search your city or ZIP on the map or store finder.',
+      check: function (d) { return { done: !!d.area, note: d.area ? 'Area saved: ' + d.area : 'No area searched yet.' }; } },
+    { badge: '🍳 BREAKFAST', title: 'Plan a breakfast',
+      text: 'Add three breakfast foods like eggs, oatmeal, milk, bread, or fruit.',
+      check: function (d) { var n = countMatches(d.items, KW.breakfast); return { done: n >= 3, note: n + ' of 3 breakfast items added.' }; } },
+    { badge: '🔬 SCIENTIST', title: 'Log a meal',
+      text: 'Use the AI food scanner to log at least two foods in today\'s calorie log.',
+      check: function (d) { var n = d.log.filter(function (e) { return e.date === todayStr(); }).length; return { done: n >= 2, note: n + ' of 2 foods logged today.' }; } }
+  ];
+
+  function initHome() {
+    var btn = $('newChallengeButton');
+    if (!btn) { return; }
+    var strip = document.querySelector('.save-strip span');
+    var u = currentUser();
+    if (strip && u) { strip.textContent = '💾 Hi ' + u.name.split(' ')[0] + '! Your plan saves to your account on this browser.'; }
+    function render() {
+      var d = getData();
+      var c = CHALLENGES[d.challengeIndex % CHALLENGES.length];
+      var r = c.check(d);
+      $('challengeTitle').textContent = c.title;
+      $('challengeText').textContent = c.text;
+      $('challengeBadge').textContent = r.done ? '🏆 COMPLETE!' : c.badge;
+      $('challengeProgress').textContent = (r.done ? 'Nice work! ' : '') + r.note;
+    }
+    btn.addEventListener('click', function () {
+      var d = getData(); d.challengeIndex = (d.challengeIndex + 1) % CHALLENGES.length; setData(d); render();
+    });
+    refreshers.home = render;
+    render();
+  }
+
+
+  /* ---------- ROUTER (one file, many pages) ---------- */
+  var PAGES = { signin: 'Sign in', signup: 'Create account', home: 'Home', budget: 'Budget planner',
+                stores: 'Find stores', map: 'Nearby map', food: 'AI food scanner' };
+  function currentRoute() {
+    var h = (location.hash || '').replace('#', '');
+    if (!PAGES[h]) { return currentUser() ? 'home' : 'signin'; }
+    if ((h === 'signin' || h === 'signup') && currentUser()) { return 'home'; }
+    return h;
+  }
+  function route() {
+    var r = currentRoute();
+    Array.prototype.forEach.call(document.querySelectorAll('.spa-page'), function (p) { p.hidden = (p.id !== 'page-' + r); });
+    Array.prototype.forEach.call(document.querySelectorAll('#mainNav a[data-route]'), function (a) {
+      a.className = a.getAttribute('data-route') === r ? 'current' : '';
+    });
+    document.title = 'FoodWise Local | ' + PAGES[r];
+    var nav = $('mainNav'); if (nav) { nav.classList.remove('open'); }
+    if (refreshers[r]) { refreshers[r](); }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- START ---------- */
+  function start() {
+    initNav();
+    initSignup();
+    initSignin();
+    initHome();
+    initBudget();
+    initStores();
+    initUnitPrice();
+    initMap();
+    initScanner();
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); }
+  else { start(); }
+})();
+
+</script>
+</body>
+</html>
